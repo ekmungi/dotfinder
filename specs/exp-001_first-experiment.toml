@@ -32,7 +32,7 @@ val_limit = 0              # the same for the validation part
 [budget]
 hardware = "free-tier T4 or CPU"   # a paid GPU or a TPU needs approval; never choose a TPU, the code needs CUDA
 max_hours = 0.5
-max_compute_units = 0
+max_compute_units = 1   # a T4 on an account with a paid balance spends compute units; the run needs well under one
 max_retries = 2
 
 [stopping]
