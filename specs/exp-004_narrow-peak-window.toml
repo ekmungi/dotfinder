@@ -1,0 +1,42 @@
+# Settings of exp-004: the prototype's settings with one change, a narrower window for picking the peaks of the map.
+# A peak used to be the largest value in a window of 5 by 5 pixels; here the window is 3 by 3, the size that the paper
+# "Objects as Points" (arXiv 1904.07850, section 4) uses. Everything else equals exp-003. One run for each random start:
+#   python train.py --spec specs/exp-004_narrow-peak-window.toml --exp exp-004 --run-id run-001 --seed 0
+
+[experiment]
+id = "exp-004"
+task = "dot counting"   # what the model does; run.json records it, and train.py and run_eval.py refuse a file without it
+question = "The small network misses dots that have a close neighbour. Does a narrower peak window raise the dot F1 on the validation pictures to at least 0.995, as the mean over three random starts? That value is the pass mark, agreed on 2026-12-13."
+hypothesis = "If the window in which a peak must be the highest shrinks from 5 to 3 pixels, the dot F1 on the validation pictures moves from 0.9875 to about 0.993 on average over three random starts, because a dot is no longer hidden by a close neighbour."
+kind = "explore"   # "explore" tries an idea; "confirm" reproduces or checks a result
+
+[data]
+name = "dots"
+mode = "store"   # fetch: the data store downloads the links in data/<name>/source.md. store: a person put the files in raw/.
+                 # The dataset's own source.md decides; a mode here that disagrees with it stops the run.
+source = "generated on this computer by make_dots.py"
+class = "public"   # public, approved or restricted; restricted data never goes to Colab without approval
+split = "dots-v1"   # the split folder data/dots/splits/dots-v1, written once by make_split.py at stage 1
+
+[train]
+model = "cnn-w3"    # the dot network with a peak window of 3 pixels: the one change against exp-003
+epochs = 30
+batch_size = 128
+lr = 0.001
+seed = 0
+checkpoint_every = 100
+heartbeat_every_s = 5.0
+headline = "dot_f1"        # the measure that decides in measures.toml, on the validation data after training
+confidence_limit = 0.01    # predictions less confident than this are not saved
+train_score_items = 5000   # the size of the training sample, drawn with the seed, that the kept model is scored on
+train_limit = 0            # 0 means the whole training part; a number takes a seeded subset of that many items, for a short run
+val_limit = 0              # the same for the validation part
+
+[budget]
+hardware = "T4"   # a paid GPU or a TPU needs approval; never choose a TPU, the code needs CUDA
+max_hours = 0.5
+max_compute_units = 1   # a T4 on an account with a paid balance spends compute units; the three runs need well under one
+max_retries = 2
+
+[stopping]
+ask_if = "validation accuracy is below the chance level after epoch 1, or the heartbeat is older than 120 seconds"
