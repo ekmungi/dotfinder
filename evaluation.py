@@ -22,6 +22,7 @@ import torch
 from torch.utils.data import DataLoader, Subset
 
 import data
+import dotmatch
 import models
 import paths
 import rundata
@@ -136,6 +137,9 @@ def _row(keys, truth, chances, limit, groups):
 def predict(table, model, part, progress, *, root=None):
     """Returns one row per item of `part`, sorted by item key, with every prediction at or above the confidence limit.
 
+    When the model has a map of peaks and the pictures keep their true centres, a row also holds "dots": the true
+    centres, the finds and the number of right finds, as dotmatch.record gives them.
+
     Args:
         table: the [evaluate] table; confidence_limit (0.01), batch_size (1000) and groups are read from it.
         model: a model that returns one score per class; its training or evaluation mode is the same afterwards.
@@ -159,6 +163,7 @@ def predict(table, model, part, progress, *, root=None):
     # 2. Predict batch by batch, keeping the predictions at or above the limit
     limit, groups = table.get("confidence_limit", CONFIDENCE_LIMIT), list(table.get("groups", []))
     device, was_training = next(model.parameters()).device, model.training
+    centres = dotmatch.centres_at(images, numbers)
     found = []
     model.eval()
     try:
@@ -168,6 +173,9 @@ def predict(table, model, part, progress, *, root=None):
                 start = len(found)
                 found += [_row(keys, truth, row_chances, limit, groups)
                           for keys, truth, row_chances in zip(items[start:], labels.tolist(), chances)]
+                spots = None if centres is None else dotmatch.finds(model, batch.to(device))
+                for row, seen, real in zip(found[start:], spots or [], (centres or [])[start:]):
+                    row["dots"] = dotmatch.record(seen, real)
                 progress(len(found), len(numbers))
     finally:
         model.train(was_training)

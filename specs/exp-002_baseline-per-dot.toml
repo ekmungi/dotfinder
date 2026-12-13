@@ -1,0 +1,49 @@
+# Settings of exp-002: the kept model of the quick prototype, measured per dot on the validation pictures. Nothing is
+# trained and no test picture is read. Start it with:
+#   python run_eval.py --spec specs/exp-002_baseline-per-dot.toml --exp exp-002 --run-id run-001
+
+[experiment]
+id = "exp-002"
+task = "dot counting"
+pipeline = "evaluate"
+question = "How many of the single dots does the quick prototype find in the validation pictures, and how many of its finds are right?"
+hypothesis = "None: this run measures the starting point that a later change is compared with."
+kind = "explore"
+
+[data]
+name = "dots"
+mode = "store"   # the dataset's own source.md decides; a mode here that disagrees with it stops the run
+source = "generated on this computer by make_dots.py"
+class = "public"
+split = "dots-v1"
+
+[evaluate]
+role = "validation"        # the validation pictures only; a test run would say "test"
+metric = "dot_f1"          # the headline score, the measure that decides in measures.toml
+baseline = "this run is the baseline"
+groups = []
+confidence_limit = 0.01    # count answers below it are not saved
+cutoffs = []
+seed = 0                   # the seed of the resampling behind each interval
+batch_size = 1000
+
+[[evaluate.data]]
+dataset = "dots"
+part = "validation"
+split = "dots-v1"
+
+[[evaluate.models]]
+name = "model"
+architecture = "cnn"
+run = "exp-001/run-001"
+file = "best.pt"
+sha256 = "485287652051201dc9dc13fa31f724fb910a6d0498f6583dc0eadb53e6a62cd6"
+
+[budget]
+hardware = "this computer's processor"
+max_hours = 0.5
+max_compute_units = 0
+max_retries = 2
+
+[stopping]
+ask_if = "the heartbeat is older than 120 seconds"

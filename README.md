@@ -7,7 +7,23 @@ Google Colab machine, and keep a record of every run. `specs/exp-001_first-exper
 The pictures are 28 by 28 pixels, each holding 0 to 9 bright dots on a faintly noisy background. A picture's label is its
 number of dots, so the training loop is an ordinary ten-class classifier. The network in `models.py` is told only that
 count. It makes a map of the same size as the picture, keeps the peaks of that map and adds them up, so it also learns
-where the dots are; `centres.json` holds the true dot centres, which only the viewer export (`export_cases.py`) reads.
+where the dots are. `centres.json` holds the true dot centres. Training never uses them: only the scores and the viewer
+export (`export_cases.py`) read them.
+
+## How a result is judged
+
+`measures.toml` holds the agreed measures. A peak of the network's map with a height of at least 0.5 is a find, and a find
+is right when it lies at most 2 pixels from a true centre; each dot can be found once (`dotmatch.py`).
+
+| Measure | What it says |
+|---|---|
+| `dot_f1` | one number that combines the next two; it decides, and its target is 0.995 on the validation pictures |
+| `dot_recall` | the share of all true dots that are found |
+| `dot_precision` | the share of all finds that are right |
+| `accuracy` | the share of pictures whose count is right, where the count is the sum of all peaks rounded to a whole number |
+
+The pictures are easy on purpose: a plain brightness rule without any learning finds every dot of the training pictures.
+The project therefore shows a workflow, and not that a network is needed.
 
 The data is generated, not downloaded. To make it and run the project:
 
@@ -21,7 +37,8 @@ uv run --extra local pytest
 `make_dots.py` writes the dataset once into the artifacts folder (`data/dots/raw/`: four gzipped IDX files and
 `centres.json`; the same seed always gives the same bytes). The dataset's `source.md` is then written in store mode with
 `colabtool datarecord`, and `make_split.py` writes the split. The code that is specific to the dots is `make_dots.py`,
-`data.py`, `augment.py`, `models.py`, `models_extra.py`, `evaluation.py` and `export_cases.py`; the rest is the workflow
+`data.py`, `augment.py`, `models.py`, `models_extra.py`, `dotmatch.py`, `evaluation.py` and `export_cases.py`, and the dot
+measures in `scoring.py` and `trainformat.py`; the rest is the workflow
 and stays as it is for another project.
 
 ## Where things live
@@ -43,12 +60,12 @@ outputs are never committed either: run `python tools/strip_notebook_outputs.py`
 | Folder or file | What it holds |
 |---|---|
 | Helper scripts at the root, `train.py` | `make_dots.py`, `data.py`, `make_split.py`, `datastore.py`, `sourcenote.py`, `augment.py`, `models.py`, `models_extra.py`, `trainer.py`, `callbacks.py`, `checks.py`, `quicktrain.py`, `runlib.py`, `paths.py` |
-| The run format | `stopping.py`, `runresult.py`, `runstart.py`, `trainformat.py`, `rundata.py`, `runformat.py`, `scoring.py`, `intervals.py`: what a run folder holds, how training ends, the scores and their 95% intervals |
+| The run format | `stopping.py`, `runresult.py`, `runstart.py`, `trainformat.py`, `rundata.py`, `runformat.py`, `scoring.py`, `dotmatch.py`, `intervals.py`: what a run folder holds, how training ends, the scores and their 95% intervals |
 | The data split | `splitting.py`, `splitfolder.py`, `splitreport.py` and `make_split.py`: they write a split once, on this computer, and read it back with its checksums checked |
 | The experiment files | `measures.toml` (the measures this project agreed), `measures.py`, `expcard.py`, `afterwards.py` and `rungate.py`: a run in an experiment folder starts only when the experiment's `card.json` allows it, and a test run only with the agreed targets; a card recorded afterwards for an older experiment is closed, so it takes no new run |
 | `run_eval.py`, `evalrun.py` | the test script (`pipeline = "evaluate"`), the only script that reads test data, which scores finished models on test or validation data |
 | `evaluation.py` | what the test script calls to describe, predict and score your data, in the dots version that you replace with your own |
-| `specs/` | `exp-NNN_<slug>.toml`, one specification per experiment, with `exp-002_test-run.toml` as the settings of a test run, and `earlier_test_readings.toml` for test readings made before the run format, if there were any |
+| `specs/` | `exp-NNN_<slug>.toml`, one specification per experiment, with `example_test-run.toml` as an example of the settings of a test run, and `earlier_test_readings.toml` for test readings made before the run format, if there were any |
 | `notebooks/` | `01_helpers.ipynb` (stage 2), `02_pipeline.ipynb` (stages 3 and 4) |
 | `tests/`, `tools/` | unit tests; `run_notebook_local.py` runs a notebook cell by cell on this computer; `strip_notebook_outputs.py` |
 | `README.md`, `docs/figures/` | the method in words; result pictures copied here by hand after review, and the diagrams the notebooks link, each a `.json` description and the `.png` drawn from it |
@@ -188,7 +205,7 @@ the validation data and a training sample. The training script never reads the t
 The test script scores finished models and trains nothing:
 
 ```
-python run_eval.py --spec specs/exp-002_test-run.toml --exp exp-002 --run-id run-001
+python run_eval.py --spec specs/<exp-NNN_slug>.toml --exp <exp-NNN> --run-id run-001
 ```
 
 It counts each reading of the test data before it opens the data. It needs the synced Drive folder, or a folder named with

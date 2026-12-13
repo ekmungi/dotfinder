@@ -1,13 +1,14 @@
-# Settings of a test run for exp-002: the kept model of exp-001, scored on the test part of the split dots-v1 by run_eval.py.
+# An example of the settings of a test run: a kept model, scored on the test part of the split dots-v1 by run_eval.py.
+# Copy it to specs/exp-NNN_<slug>.toml and fill in the experiment's number before the test. No test has been run yet.
 # Everything below is recorded before the test. The script stops when the model file has another checksum, and it
 # counts this reading before it opens a test picture. Start it with:
-#   python run_eval.py --spec specs/exp-002_test-run.toml --exp exp-002 --run-id run-001
+#   python run_eval.py --spec specs/exp-NNN_<slug>.toml --exp exp-NNN --run-id run-001
 
 [experiment]
-id = "exp-002"
+id = "exp-NNN"
 task = "dot counting"   # the same task as the training run
 pipeline = "evaluate"
-question = "Does the kept model of exp-001 reach its target on the dots test pictures?"
+question = "Does the kept model reach its target on the dots test pictures?"
 hypothesis = "State the score you expect and the target that decides, with numbers."
 kind = "confirm"   # "explore" tries an idea; "confirm" reproduces or checks a result
 
@@ -20,7 +21,7 @@ split = "dots-v1"   # the split folder data/dots/splits/dots-v1, the one exp-001
 
 [evaluate]
 role = "test"              # "validation" for a trial; a test run never runs in scratch
-metric = "accuracy"        # the headline score
+metric = "dot_f1"          # the headline score
 baseline = "state the score this model is compared with"
 groups = []                # subgroups that get a score of their own, for example the pictures with "0" dots and with "9" dots
 confidence_limit = 0.01    # predictions below it are not saved
@@ -41,9 +42,9 @@ file = "best.pt"           # the kept model that metrics.json of that run names
 sha256 = "copy the sha256 of the kept model from metrics.json of exp-001/run-001"
 
 [[evaluate.targets]]
-name = "accuracy"
+name = "dot_f1"
 group = "all"
-value = 0.98
+value = 0.995
 better = "higher"
 decides = true             # exactly one target decides the result of the run
 

@@ -32,7 +32,7 @@ def _need(table, key, kinds, where):
     """Returns table[key] when it has one of the given types; refuses a missing or wrong value, naming the key."""
     value = table.get(key) if isinstance(table, dict) else None
     if value is None:
-        raise SystemExit(f"{where} has no {key}. See the settings of a test run in specs/exp-002_test-run.toml.")
+        raise SystemExit(f"{where} has no {key}. See the settings of a test run in specs/example_test-run.toml.")
     if isinstance(value, bool) != (bool in kinds) or not isinstance(value, kinds):
         raise SystemExit(f"{where}: {key} = {value!r} has the wrong type.")
     return value

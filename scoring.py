@@ -2,14 +2,18 @@
 
 Reads: rows, each a dict with "item", "unit" (None when the units cannot be identified), "groups" (the named subgroups
 the item belongs to), "truth" and "predictions" (a list of {"label", "confidence"}). The answer of a row is the label
-with the highest confidence; a row without predictions counts as wrong.
+with the highest confidence; a row without predictions counts as wrong. A row can also hold "dots" (dotmatch.record):
+when every row does, the dot measures are scored too.
 Writes or returns: lists of result dicts with the fields of metrics.json (name, value, role, group, model, better,
 interval, lowest, highest, items, units, library, library_version) and the confusion matrix of one model. Nothing is
-written to disk. Accuracy, macro F1 and recall are fractions from 0 to 1.
+written to disk. Accuracy, macro F1 and recall are fractions from 0 to 1, and so are the dot measures: dot_recall, the
+share of all true dots that were found; dot_precision, the share of all finds that are right; and dot_f1, which
+combines the two.
 Used by: train.py (the validation and training scores at the end of a run), run_eval.py and the project's
 evaluation.py. The intervals come from intervals.py.
 """
 import numpy as np
+import scipy
 import sklearn
 from sklearn import metrics as skm
 
@@ -17,6 +21,7 @@ import intervals
 
 LIBRARY = "scikit-learn"
 ALL = "all"            # the group of every item
+DOT_MEASURES = ("dot_f1", "dot_recall", "dot_precision")   # scored when every row holds its dots
 NO_ANSWER = -1         # the code of a row without predictions: it equals no class, so it is never right
 
 
@@ -42,6 +47,11 @@ def _labels(rows):
     return sorted(found, key=str)
 
 
+def _all_dots(rows):
+    """Returns True when there are rows and every one of them holds its dots, so the dot measures can be scored."""
+    return bool(rows) and all("dots" in row for row in rows)
+
+
 class _Coded:
     """The rows of one result as two arrays of whole numbers, the truth codes and the answer codes.
 
@@ -56,6 +66,9 @@ class _Coded:
         answers = [answer(row) for row in rows]
         self.truth = np.array([index[row["truth"]] for row in rows], dtype=np.intp)
         self.guess = np.array([NO_ANSWER if found is None else index[found] for found in answers], dtype=np.intp)
+        # Per row the number of right finds, of finds and of true dots, or None when a row holds no dots
+        self.dots = (np.array([[row["dots"]["right"], len(row["dots"]["finds"]), len(row["dots"]["centres"])]
+                               for row in rows]) if _all_dots(rows) else None)
 
     def pick(self, positions=None):
         """Returns (truth codes, answer codes) of the rows at `positions`, or of every row when positions is None."""
@@ -93,6 +106,17 @@ def _recall_of(label):
     return recall
 
 
+def _dot_measure_of(name):
+    """Returns a function of (coded rows, positions) for one of DOT_MEASURES, over the dots of all the rows together."""
+    def measure(coded, positions=None):
+        """Returns the measure, or 0 when there is nothing to divide by: no true dot, or no find."""
+        right, finds, true = (coded.dots if positions is None else coded.dots[positions]).sum(0)
+        above, below = {"dot_f1": (2 * right, finds + true), "dot_recall": (right, true),
+                        "dot_precision": (right, finds)}[name]
+        return float(above / below) if below else 0.0
+    return measure
+
+
 def _on_rows(measure):
     """Turns a function of (coded rows, positions) into a function of a list of rows."""
     return lambda rows: measure(_Coded(rows))
@@ -122,10 +146,13 @@ def _measures(rows, groups):
 
     `select` picks the rows a measure covers, and `measure` scores them as a function of (coded rows, positions).
     Accuracy and macro F1 are scored for every item and for each named group; recall is scored for each class, over
-    the items whose truth is that class, with the class as the group.
+    the items whose truth is that class, with the class as the group. The dot measures are scored for every item
+    when all the rows hold their dots.
     """
     everything = [("accuracy", ALL, lambda part: part, _accuracy_of, True),
                   ("macro_f1", ALL, lambda part: part, _macro_f1_of, False)]
+    if _all_dots(rows):
+        everything += [(name, ALL, lambda part: part, _dot_measure_of(name), False) for name in DOT_MEASURES]
     classes = sorted({row["truth"] for row in rows}, key=str)
     for label in classes:
         everything.append(("recall", str(label), lambda part, wanted=label: [r for r in part if r["truth"] == wanted],
@@ -145,10 +172,14 @@ def _unit_count(rows):
 
 
 def _result(name, group, value, *, role, model, record, items, units, lowest=None, highest=None):
-    """Builds one result dict with exactly the fields of metrics.json, in their order."""
+    """Builds one result dict with exactly the fields of metrics.json, in their order.
+
+    The dot measures are counted from the pairs that dotmatch.py forms with SciPy; scikit-learn gives the others.
+    """
+    library = ("SciPy", scipy.__version__) if name in DOT_MEASURES else (LIBRARY, sklearn.__version__)
     return {"name": name, "value": float(value), "role": role, "group": group, "model": model, "better": "higher",
             "interval": record, "lowest": lowest, "highest": highest, "items": items, "units": units,
-            "library": LIBRARY, "library_version": sklearn.__version__}
+            "library": library[0], "library_version": library[1]}
 
 
 def results(rows, *, role, model, groups, unit_kind, seed):

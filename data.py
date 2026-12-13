@@ -96,6 +96,7 @@ class IdxPictures(Dataset):
     Item n is (the picture as a PIL image in mode "L", or the transform applied to it; its label as an int), the
     same pair torchvision's own datasets give, so the training script and the notebooks need nothing else. `targets`
     holds every label as one tensor and `data` holds every picture as one uint8 tensor of shape (pictures, side, side).
+    `centres` holds the true dot centres of every picture as lists of [row, column], or None without a centres.json.
     """
 
     def __init__(self, raw, part, transform=None):
@@ -103,6 +104,8 @@ class IdxPictures(Dataset):
         self.labels, self.pixels, self.size = _read_part(raw, part)
         self.side = int(self.size ** 0.5)
         self.transform = transform
+        centres = raw / CENTRES_FILE
+        self.centres = json.loads(centres.read_text(encoding="utf-8"))[part] if centres.is_file() else None
         self.targets = torch.tensor(list(self.labels), dtype=torch.long)
         self.data = (torch.frombuffer(bytearray(self.pixels), dtype=torch.uint8).reshape(-1, self.side, self.side)
                      if self.pixels else torch.zeros((0, self.side, self.side), dtype=torch.uint8))

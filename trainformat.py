@@ -25,6 +25,7 @@ import torch
 from torch.utils.data import DataLoader, Subset
 
 import data
+import dotmatch
 import paths
 import rundata
 import runformat
@@ -34,7 +35,7 @@ import splitfolder
 
 MODEL = "model"                        # the name of the one model a training run produces
 OLD_SIZES = ("train_size", "val_size")  # [train] settings of 3.42 and before; the split now decides the parts
-HEADLINES = ("accuracy", "macro_f1")   # the scores of scoring.py that can be the headline
+HEADLINES = ("accuracy", "macro_f1", "dot_f1")   # the scores of scoring.py that can be the headline
 PREDICT_BATCH = 1000                   # images per batch when the kept model is scored
 EPOCH_MEASURES = [{"name": "train_loss", "role": "training", "better": "lower"},
                   {"name": "val_loss", "role": "validation", "better": "lower"},
@@ -155,11 +156,16 @@ def sample(count, wanted, seed):
 
 
 def predict(model, images, part, positions, limit, device):
-    """Returns one row per item at `positions` of `images`, sorted by key, with every prediction at or above `limit`."""
+    """Returns one row per item at `positions` of `images`, sorted by key, with every prediction at or above `limit`.
+
+    When the model has a map of peaks and the pictures keep their true centres, a row also holds "dots": the true
+    centres, the finds and the number of right finds, as dotmatch.record gives them.
+    """
     # 1. The item and unit keys of the chosen items, in the order the loader gives their images
     keys = [part.items[position][0] for position in positions]
     units = [part.items[position][1] for position in positions]
     loader = DataLoader(Subset(images, list(positions)), batch_size=PREDICT_BATCH)
+    centres = dotmatch.centres_at(images, positions)
     rows, was_training = [], model.training
     # 2. Predict in evaluation mode, keeping each label whose chance reaches the limit; then restore the mode
     model.eval()
@@ -167,10 +173,12 @@ def predict(model, images, part, positions, limit, device):
         with torch.no_grad():  # scoring needs no gradients, which saves memory and time
             for batch, labels in loader:
                 chances = torch.softmax(model(batch.to(device)), dim=1).cpu().tolist()
-                for truth, row in zip(labels.tolist(), chances):
+                found = None if centres is None else dotmatch.finds(model, batch.to(device))
+                for place, (truth, row) in enumerate(zip(labels.tolist(), chances)):
+                    dots = {} if found is None else {"dots": dotmatch.record(found[place], centres[len(rows)])}
                     rows.append({"item": keys[len(rows)], "unit": units[len(rows)], "groups": [], "truth": int(truth),
                                  "predictions": [{"label": label, "confidence": chance}
-                                                 for label, chance in enumerate(row) if chance >= limit]})
+                                                 for label, chance in enumerate(row) if chance >= limit], **dots})
     finally:
         model.train(was_training)
     return sorted(rows, key=lambda row: row["item"])

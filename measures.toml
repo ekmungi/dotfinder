@@ -1,37 +1,47 @@
-# The measures this project agreed: how a result is judged, in two layers for each task. This example belongs to the
-# template's digit task; replace it when the project's decision record is agreed, and again whenever the way of
-# judging changes. Then copy it for the viewers with `colabtool measures <repository> --artifacts <artifacts folder>`.
+# How a result of this project is judged, in two layers: the standard measures of finding objects, and the measure that
+# a person who counts the dots would use. The file says what the project's decision record says; it changes only when
+# that record changes. After a change, copy it for the viewers with
+#   colabtool measures <repository> --artifacts <artifacts folder>
 # A test run is refused when one of its targets differs from this file, or when its deciding target is not the gate.
-# The format is described in jeeves:colab-research's reference on the experiment files. No vault record number goes
-# into this file.
 
 format = 1
-agreed = "2026-12-12"        # the date the decision record was agreed or last changed, in quotes
+agreed = "2026-12-13"        # the date the decision record was agreed or last changed, in quotes
 
 [[task]]
-name = "digit recognition"   # equals [experiment] task in the settings files
-target = ""                  # the target folder of the artifacts folder; "" when the project has none
-kind = "classification"      # classification, detection, segmentation, regression or other
-gate = { measure = "accuracy", group = "all" }   # the one measure that decides the single test reading
-link = "A digit that is read wrongly puts a wrong number on the form, so the use measure follows from how often each digit is read correctly."
+name = "dot counting"        # equals [experiment] task in the settings files
+target = ""                  # the target folder of the artifacts folder; "" because the project has none
+kind = "detection"           # the model says where each dot is
+gate = { measure = "dot_f1", group = "all" }   # the one measure that decides
+link = "A picture's count is right when every dot in it is found and no dot is invented, or when misses and inventions happen to cancel out, so the accuracy per picture follows from the dot recall and the dot precision."
 
 [[task.measure]]
-name = "accuracy"            # a score name that the project's scoring code produces
+name = "dot_f1"
 group = "all"
-layer = "technology"         # a standard measure of the task, compared with published work
+layer = "technology"
 better = "higher"
-target = 0.98                # only a measure that is gated has a target
-compared_with = "State the best published accuracy on the MNIST test images, and its source."
-meaning = "The share of digits that the model reads correctly."
+target = 0.995
+compared_with = "No published result exists for these generated pictures. A plain brightness rule without learning reaches 1.0 on the training pictures."
+meaning = "One number that combines the share of the dots found and the share of the finds that are right; it is high only when both are high."
 
 [[task.measure]]
-name = "recall"
-group = "1"                  # the digit 1, the class that matters most to the people who use the output
-layer = "use"                # what the people who use the output need
+name = "dot_recall"
+group = "all"
+layer = "technology"
 better = "higher"
-meaning = "The share of the digit 1 that the model reads as a 1; a missed 1 at the start of a number changes the amount."
+compared_with = "No published result exists for these generated pictures. A plain brightness rule without learning reaches 1.0 on the training pictures."
+meaning = "The share of all true dots that the model finds, where a find is right when it lies at most 2 pixels from the true centre."
 
-# An optional grouping of classes that matters to the people who use the output:
-# [[task.class_group]]
-# name = "the digit 1 against the rest"
-# classes = ["1"]
+[[task.measure]]
+name = "dot_precision"
+group = "all"
+layer = "technology"
+better = "higher"
+compared_with = "No published result exists for these generated pictures. A plain brightness rule without learning reaches 1.0 on the training pictures."
+meaning = "The share of the model's finds that are right; the rest are dots that are not there."
+
+[[task.measure]]
+name = "accuracy"
+group = "all"
+layer = "use"                # what a person who counts the dots needs
+better = "higher"
+meaning = "The share of pictures in which the model finds the right number of dots."
