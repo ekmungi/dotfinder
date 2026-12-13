@@ -1,0 +1,83 @@
+{
+ "slug": "data-split",
+ "title": "How the pictures are split",
+ "description": "make_split.py writes the split folder dots-v1 once: the 1,000 generated test pictures are the test part, and the 6,000 generated training pictures are drawn with seed 0 into 5,000 for training and 1,000 for validation, so no picture is in two parts. train.py and the notebooks read the pictures of the training and validation parts only; the whole-unit check reads the item names of the test part.",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "trainfile",
+   "label": "6,000 training pictures",
+   "role": "input",
+   "row": 0,
+   "col": 0.5,
+   "width": 136
+  },
+  {
+   "id": "testfile",
+   "label": "1,000 test pictures",
+   "role": "input",
+   "row": 0,
+   "col": 2,
+   "width": 136
+  },
+  {
+   "id": "draw",
+   "label": "Seeded draw",
+   "role": "process",
+   "row": 1,
+   "col": 0.5,
+   "width": 136
+  },
+  {
+   "id": "train",
+   "label": "Training part",
+   "role": "store",
+   "note": "5,000 pictures",
+   "row": 2,
+   "col": 0,
+   "width": 136
+  },
+  {
+   "id": "val",
+   "label": "Validation part",
+   "role": "store",
+   "note": "1,000 pictures",
+   "row": 2,
+   "col": 1,
+   "width": 136
+  },
+  {
+   "id": "test",
+   "label": "Test part",
+   "role": "store",
+   "note": "fixed\nread by run_eval.py",
+   "row": 2,
+   "col": 2,
+   "width": 136
+  }
+ ],
+ "edges": [
+  {
+   "from": "trainfile",
+   "to": "draw"
+  },
+  {
+   "from": "draw",
+   "to": "train",
+   "from_side": "bottom",
+   "to_side": "top"
+  },
+  {
+   "from": "draw",
+   "to": "val",
+   "from_side": "bottom",
+   "to_side": "top"
+  },
+  {
+   "from": "testfile",
+   "to": "test",
+   "from_side": "bottom",
+   "to_side": "top"
+  }
+ ]
+}

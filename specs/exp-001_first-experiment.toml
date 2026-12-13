@@ -1,0 +1,39 @@
+# Experiment specification for exp-001. Fill in every value before the first run; the skill reads it to check the budget and the data.
+
+[experiment]
+id = "exp-001"
+task = "dot counting"   # what the model does; run.json records it, and train.py and run_eval.py refuse a file without it
+question = "How many of the validation pictures does a small network count correctly when it is only told the number of dots?"
+hypothesis = "A small network that adds up the peaks of its own map counts the dots correctly in at least 90% of the validation pictures."
+kind = "explore"   # "explore" tries an idea; "confirm" reproduces or checks a result
+
+[data]
+name = "dots"
+mode = "store"   # fetch: the data store downloads the links in data/<name>/source.md. store: a person put the files in raw/.
+                 # The dataset's own source.md decides; a mode here that disagrees with it stops the run.
+source = "generated on this computer by make_dots.py"
+class = "public"   # public, approved or restricted; restricted data never goes to Colab without approval
+split = "dots-v1"   # the split folder data/dots/splits/dots-v1, written once by make_split.py at stage 1
+
+[train]
+model = "cnn"       # the dot network; "mlp" is the plain baseline
+epochs = 30
+batch_size = 128
+lr = 0.001
+seed = 0
+checkpoint_every = 100
+heartbeat_every_s = 5.0
+headline = "accuracy"      # the main score, measured on the validation data after training
+confidence_limit = 0.01    # predictions less confident than this are not saved
+train_score_items = 5000   # the size of the training sample, drawn with the seed, that the kept model is scored on
+train_limit = 0            # 0 means the whole training part; a number takes a seeded subset of that many items, for a short run
+val_limit = 0              # the same for the validation part
+
+[budget]
+hardware = "free-tier T4 or CPU"   # a paid GPU or a TPU needs approval; never choose a TPU, the code needs CUDA
+max_hours = 0.5
+max_compute_units = 0
+max_retries = 2
+
+[stopping]
+ask_if = "validation accuracy is below the chance level after epoch 1, or the heartbeat is older than 120 seconds"
