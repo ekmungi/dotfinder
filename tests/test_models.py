@@ -105,3 +105,16 @@ def test_evaluate_returns_loss_and_accuracy_and_leaves_the_model_in_train_mode()
     loss, acc = quicktrain.evaluate(model, loader, "cpu")
     assert loss > 0 and 0.0 <= acc <= 1.0
     assert model.training
+
+
+def test_the_narrow_window_keeps_a_dot_beside_a_wide_neighbour():
+    # Two dots 4 pixels apart: the edge of the right one, 2 pixels from the left one, is a little higher than the left
+    # one's own centre, so the wide window drops the left dot and the narrow window keeps it.
+    heat = torch.zeros(1, 1, 28, 28)
+    heat[0, 0, 10, 10], heat[0, 0, 10, 12], heat[0, 0, 10, 13], heat[0, 0, 10, 14] = 0.5, 0.75, 0.875, 1.0
+    kept = {}
+    for name in ("cnn", "cnn-w3"):
+        net = models.build_model(name)
+        net.heatmap = lambda pictures: heat
+        kept[name] = [tuple(spot) for spot in net.peaks(heat)[0, 0].nonzero().tolist()]
+    assert kept == {"cnn": [(10, 14)], "cnn-w3": [(10, 10), (10, 14)]}

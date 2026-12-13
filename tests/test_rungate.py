@@ -6,6 +6,7 @@ Used by: pytest.
 """
 import json
 import shutil
+from pathlib import Path
 
 import pytest
 
@@ -15,7 +16,7 @@ import measures
 import paths
 import rungate
 
-MEASURES = paths.project_root() / "measures.toml"     # the template's own example, valid and matching its test run
+MEASURES = Path(__file__).parent / "example_measures.toml"     # an example for these tests, matching their test run
 GATE = [{"name": "accuracy", "group": "all", "value": 0.98, "better": "higher", "decides": True}]
 
 
@@ -25,7 +26,7 @@ def run_dir(root, experiment="exp-001", target=None):
 
 
 def code(tmp_path, with_measures=True):
-    """Returns a code folder that holds a copy of the template's measures.toml, or none."""
+    """Returns a code folder that holds a copy of the example measures as measures.toml, or none."""
     folder = tmp_path / "code"
     folder.mkdir(exist_ok=True)
     if with_measures:

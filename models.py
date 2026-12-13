@@ -18,6 +18,7 @@ import torch.nn.functional as F
 
 CLASSES = 10        # a picture holds 0 to 9 dots
 PEAK_WINDOW = 5     # a map value counts as a peak when it is the largest in a window of this many pixels a side
+NARROW_WINDOW = 3   # the same for the model "cnn-w3": two dots 4 pixels apart never share such a window
 START_SHARPNESS = 0.01  # the sharpness of an untrained dot network; see Net.sharpness
 SHARPNESS_GAIN = 100.0  # how fast the sharpness changes for one step of its learned value
 
@@ -29,9 +30,13 @@ class Net(nn.Module):
     network works on a picture of any size.
     """
 
-    def __init__(self, width=16):
-        """Creates the layers; `width` is the number of channels of the two hidden layers."""
+    def __init__(self, width=16, window=PEAK_WINDOW):
+        """Creates the layers; `width` is the number of channels of the two hidden layers, `window` the peak window.
+
+        The window holds no weights, so a saved model fits both windows; the model's name says which one it uses.
+        """
         super().__init__()
+        self.window = window
         self.conv1 = nn.Conv2d(1, width, 3, padding=1)
         self.conv2 = nn.Conv2d(width, width, 3, padding=1)
         self.conv3 = nn.Conv2d(width, 1, 1)
@@ -48,7 +53,7 @@ class Net(nn.Module):
     def peaks(self, x):
         """Returns the map with every value that is not the largest in its window set to 0, so each dot is one peak."""
         heat = self.heatmap(x)
-        return heat * (heat == F.max_pool2d(heat, PEAK_WINDOW, stride=1, padding=PEAK_WINDOW // 2))
+        return heat * (heat == F.max_pool2d(heat, self.window, stride=1, padding=self.window // 2))
 
     def forward(self, x):
         """Returns the ten count scores for a batch of pictures x of shape (batch, 1, 28, 28).
@@ -82,13 +87,16 @@ class MLP(nn.Module):
 
 
 # Names accepted by build_model and by the --model option of train.py.
-MODEL_NAMES = ("cnn", "mlp")
+MODEL_NAMES = ("cnn", "cnn-w3", "mlp")
 
 
 def build_model(name):
-    """Returns a new model for the given name ("cnn", the dot network, or "mlp", the baseline); raises ValueError for any other name."""
+    """Returns a new model for the given name ("cnn", the dot network; "cnn-w3", the same with a peak
+    window of 3 pixels; or "mlp", the baseline); raises ValueError for any other name."""
     if name == "cnn":
         return Net()
+    if name == "cnn-w3":
+        return Net(window=NARROW_WINDOW)
     if name == "mlp":
         return MLP()
     raise ValueError(f"unknown model {name!r}; choose one of {MODEL_NAMES}")
