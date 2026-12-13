@@ -5,7 +5,7 @@
 # A test run is refused when one of its targets differs from this file, or when its deciding target is not the gate.
 
 format = 1
-agreed = "2026-12-13"        # the date the decision record was agreed or last changed, in quotes
+agreed = "2026-12-14"        # the date the decision record was agreed or last changed, in quotes
 
 [[task]]
 name = "dot counting"        # equals [experiment] task in the settings files
@@ -19,7 +19,7 @@ name = "dot_f1"
 group = "all"
 layer = "technology"
 better = "higher"
-target = 0.995
+target = 0.999
 compared_with = "No published result exists for these generated pictures. A plain brightness rule without learning reaches 1.0 on the training pictures."
 meaning = "One number that combines the share of the dots found and the share of the finds that are right; it is high only when both are high."
 

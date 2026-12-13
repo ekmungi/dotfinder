@@ -17,7 +17,7 @@ is right when it lies at most 2 pixels from a true centre; each dot can be found
 
 | Measure | What it says |
 |---|---|
-| `dot_f1` | one number that combines the next two; it decides, and its target is 0.995 on the validation pictures |
+| `dot_f1` | one number that combines the next two; it decides, and its target is 0.999 on the validation pictures |
 | `dot_recall` | the share of all true dots that are found |
 | `dot_precision` | the share of all finds that are right |
 | `accuracy` | the share of pictures whose count is right, where the count is the sum of all peaks rounded to a whole number |

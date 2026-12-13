@@ -44,7 +44,7 @@ sha256 = "copy the sha256 of the kept model from metrics.json of exp-001/run-001
 [[evaluate.targets]]
 name = "dot_f1"
 group = "all"
-value = 0.995
+value = 0.999
 better = "higher"
 decides = true             # exactly one target decides the result of the run
 
