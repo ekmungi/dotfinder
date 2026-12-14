@@ -30,13 +30,15 @@ class Net(nn.Module):
     network works on a picture of any size.
     """
 
-    def __init__(self, width=16, window=PEAK_WINDOW):
+    def __init__(self, width=16, window=PEAK_WINDOW, compare_raw=False):
         """Creates the layers; `width` is the number of channels of the two hidden layers, `window` the peak window.
 
-        The window holds no weights, so a saved model fits both windows; the model's name says which one it uses.
+        With `compare_raw`, the values of a window are compared before they are squeezed into the range 0 to 1; see
+        peaks(). Neither setting holds weights, so a saved model fits all of them; the model's name says which it uses.
         """
         super().__init__()
         self.window = window
+        self.compare_raw = compare_raw
         self.conv1 = nn.Conv2d(1, width, 3, padding=1)
         self.conv2 = nn.Conv2d(width, width, 3, padding=1)
         self.conv3 = nn.Conv2d(width, 1, 1)
@@ -46,14 +48,26 @@ class Net(nn.Module):
         # chance, and SHARPNESS_GAIN lets it grow quickly once the sums become right.
         self.sharpness_raw = nn.Parameter(torch.tensor(0.0))
 
+    def raw(self, x):
+        """Returns the map before it is squeezed into the range 0 to 1: same shape as the pictures x, any value."""
+        return self.conv3(F.relu(self.conv2(F.relu(self.conv1(x)))))
+
     def heatmap(self, x):
         """Returns the map for a batch of pictures x of shape (batch, 1, height, width): same shape, values 0 to 1."""
-        return torch.sigmoid(self.conv3(F.relu(self.conv2(F.relu(self.conv1(x))))))
+        return torch.sigmoid(self.raw(x))
 
     def peaks(self, x):
-        """Returns the map with every value that is not the largest in its window set to 0, so each dot is one peak."""
-        heat = self.heatmap(x)
-        return heat * (heat == F.max_pool2d(heat, self.window, stride=1, padding=self.window // 2))
+        """Returns the map with every value that is not the largest in its window set to 0, so each dot is one peak.
+
+        A very sure network reaches exactly 1.0 at two neighbouring pixels of one dot, and both then count as the
+        largest, so the dot is found twice. With compare_raw the raw values are compared, which still differ there.
+        """
+        if self.compare_raw:
+            compared = self.raw(x)
+            heat = torch.sigmoid(compared)
+        else:
+            compared = heat = self.heatmap(x)
+        return heat * (compared == F.max_pool2d(compared, self.window, stride=1, padding=self.window // 2))
 
     def forward(self, x):
         """Returns the ten count scores for a batch of pictures x of shape (batch, 1, 28, 28).
@@ -87,16 +101,19 @@ class MLP(nn.Module):
 
 
 # Names accepted by build_model and by the --model option of train.py.
-MODEL_NAMES = ("cnn", "cnn-w3", "mlp")
+MODEL_NAMES = ("cnn", "cnn-w3", "cnn-w3-raw", "mlp")
 
 
 def build_model(name):
     """Returns a new model for the given name ("cnn", the dot network; "cnn-w3", the same with a peak
-    window of 3 pixels; or "mlp", the baseline); raises ValueError for any other name."""
+    window of 3 pixels; "cnn-w3-raw", that one with its peaks picked on the raw values; or "mlp", the baseline);
+    raises ValueError for any other name."""
     if name == "cnn":
         return Net()
     if name == "cnn-w3":
         return Net(window=NARROW_WINDOW)
+    if name == "cnn-w3-raw":
+        return Net(window=NARROW_WINDOW, compare_raw=True)
     if name == "mlp":
         return MLP()
     raise ValueError(f"unknown model {name!r}; choose one of {MODEL_NAMES}")

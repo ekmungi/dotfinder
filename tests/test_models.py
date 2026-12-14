@@ -118,3 +118,25 @@ def test_the_narrow_window_keeps_a_dot_beside_a_wide_neighbour():
         net.heatmap = lambda pictures: heat
         kept[name] = [tuple(spot) for spot in net.peaks(heat)[0, 0].nonzero().tolist()]
     assert kept == {"cnn": [(10, 14)], "cnn-w3": [(10, 10), (10, 14)]}
+
+
+def test_comparing_the_raw_values_finds_a_dot_once_where_the_map_is_full():
+    # Two neighbouring pixels of one dot: their raw values differ, but both are so large that the map shows 1.0 for both.
+    raw = torch.full((1, 1, 28, 28), -10.0)
+    raw[0, 0, 10, 10], raw[0, 0, 10, 11], raw[0, 0, 20, 20] = 25.0, 20.0, 1.0
+    assert torch.sigmoid(raw)[0, 0, 10, 10] == torch.sigmoid(raw)[0, 0, 10, 11] == 1.0
+    kept = {}
+    for name in ("cnn-w3", "cnn-w3-raw"):
+        net = models.build_model(name)
+        net.raw = lambda pictures: raw
+        kept[name] = [tuple(spot) for spot in (net.peaks(raw)[0, 0] >= 0.5).nonzero().tolist()]
+    assert kept == {"cnn-w3": [(10, 10), (10, 11), (20, 20)], "cnn-w3-raw": [(10, 10), (20, 20)]}
+
+
+def test_the_raw_comparison_adds_no_weights_and_keeps_the_heights_of_the_map():
+    old, new = models.build_model("cnn-w3"), models.build_model("cnn-w3-raw")
+    new.load_state_dict(old.state_dict())   # fails when the two models do not hold the same weights
+    pictures = torch.rand(4, 1, 28, 28)
+    assert torch.equal(old.heatmap(pictures), new.heatmap(pictures))
+    kept = new.peaks(pictures)
+    assert torch.equal(kept[kept > 0], new.heatmap(pictures)[kept > 0])

@@ -1,0 +1,43 @@
+# Settings of exp-007: the settings of exp-005 with one change, how the highest value of a window is found. The network
+# squeezes every value of its map into the range 0 to 1, and a very sure network reaches exactly 1.0 at two neighbouring
+# pixels of one dot, so the dot is counted twice. Here the values are compared before they are squeezed, where they
+# still differ. One run for each random start:
+#   python train.py --spec specs/exp-007_compare-raw-values.toml --exp exp-007 --run-id run-001 --seed 0
+
+[experiment]
+id = "exp-007"
+task = "dot counting"   # what the model does; run.json records it, and train.py and run_eval.py refuse a file without it
+question = "The network counts some dots twice, because its map reaches its highest value, 1.0, at two neighbouring pixels of one dot. Does comparing the values before they are squeezed into the range 0 to 1 raise the dot F1 on the validation pictures to at least 0.999, as the mean over three random starts? That value is the pass mark."
+hypothesis = "If the peaks are picked on the raw values of the map in place of the squeezed ones, the dot F1 on the validation pictures moves from 0.9979 to about 0.999 on average over three random starts, because a dot is no longer counted twice where the map is full."
+kind = "explore"   # "explore" tries an idea; "confirm" reproduces or checks a result
+
+[data]
+name = "dots"
+mode = "store"   # fetch: the data store downloads the links in data/<name>/source.md. store: a person put the files in raw/.
+                 # The dataset's own source.md decides; a mode here that disagrees with it stops the run.
+source = "generated on this computer by make_dots.py"
+class = "public"   # public, approved or restricted; restricted data never goes to Colab without approval
+split = "dots-v1"   # the split folder data/dots/splits/dots-v1, written once by make_split.py at stage 1
+
+[train]
+model = "cnn-w3-raw"    # the narrow window with peaks picked on the raw values: the one change against exp-005
+epochs = 30
+batch_size = 128
+lr = 0.001
+seed = 0
+checkpoint_every = 100
+heartbeat_every_s = 5.0
+headline = "dot_f1"        # the measure that decides in measures.toml, on the validation data after training
+confidence_limit = 0.01    # predictions less confident than this are not saved
+train_score_items = 5000   # the size of the training sample, drawn with the seed, that the kept model is scored on
+train_limit = 0            # 0 means the whole training part; a number takes a seeded subset of that many items, for a short run
+val_limit = 0              # the same for the validation part
+
+[budget]
+hardware = "this computer's processor"   # one run takes about a minute
+max_hours = 0.5
+max_compute_units = 0   # nothing runs on a rented machine
+max_retries = 2
+
+[stopping]
+ask_if = "validation accuracy is below the chance level after epoch 1, or the heartbeat is older than 120 seconds"
