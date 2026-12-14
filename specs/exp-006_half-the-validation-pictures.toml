@@ -1,0 +1,42 @@
+# Settings of exp-006: the settings of exp-005 with one difference in the measuring, 500 of the 1,000 validation
+# pictures in place of all of them. Its number must not be compared with the other runs, because it comes from other
+# pictures; the run exists to see whether a viewer of the runs keeps it apart. One run:
+#   python train.py --spec specs/exp-006_half-the-validation-pictures.toml --exp exp-006 --run-id run-001 --seed 0
+
+[experiment]
+id = "exp-006"
+task = "dot counting"   # what the model does; run.json records it, and train.py and run_eval.py refuse a file without it
+question = "What dot F1 does the model of exp-004 reach when it is measured on a random half of the validation pictures, and is that run kept apart from the runs measured on all of them?"
+hypothesis = "None: this run measures and changes nothing about the model."
+kind = "confirm"   # "explore" tries an idea; "confirm" reproduces or checks a result
+
+[data]
+name = "dots"
+mode = "store"   # fetch: the data store downloads the links in data/<name>/source.md. store: a person put the files in raw/.
+                 # The dataset's own source.md decides; a mode here that disagrees with it stops the run.
+source = "generated on this computer by make_dots.py"
+class = "public"   # public, approved or restricted; restricted data never goes to Colab without approval
+split = "dots-v1"   # the split folder data/dots/splits/dots-v1, written once by make_split.py at stage 1
+
+[train]
+model = "cnn-w3"    # the dot network with a peak window of 3 pixels, as in exp-004
+epochs = 30
+batch_size = 128
+lr = 0.001
+seed = 0
+checkpoint_every = 100
+heartbeat_every_s = 5.0
+headline = "dot_f1"        # the measure that decides in measures.toml, on the validation data after training
+confidence_limit = 0.01    # predictions less confident than this are not saved
+train_score_items = 5000   # the size of the training sample, drawn with the seed, that the kept model is scored on
+train_limit = 0            # 0 means the whole training part; a number takes a seeded subset of that many items, for a short run
+val_limit = 500            # a random half of the validation part, drawn with the seed; every other run uses all 1,000 pictures
+
+[budget]
+hardware = "this computer's processor"   # one run takes about a minute
+max_hours = 0.5
+max_compute_units = 0   # nothing runs on a rented machine
+max_retries = 2
+
+[stopping]
+ask_if = "validation accuracy is below the chance level after epoch 1, or the heartbeat is older than 120 seconds"
