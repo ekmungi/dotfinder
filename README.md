@@ -67,6 +67,7 @@ outputs are never committed either: run `python tools/strip_notebook_outputs.py`
 | `run_eval.py`, `evalrun.py` | the test script (`pipeline = "evaluate"`), the only script that reads test data, which scores finished models on test or validation data |
 | `evaluation.py` | what the test script calls to describe, predict and score your data, in the dots version that you replace with your own |
 | `specs/` | `exp-NNN_<slug>.toml`, one specification per experiment (exp-008 has one per run, because each run reads another finished model), with `example_test-run.toml` as an example of the settings of a test run, and `earlier_test_readings.toml` for test readings made before the run format, if there were any |
+| `inferra_export.json` | the settings of the picture export: its adapter, its split, and the runs whose stored answers are handed over. It names the fourteen runs of exp-008, because the trainings before them saved no single dots; a training made from now on saves its own and is added to the list |
 | `notebooks/` | `01_helpers.ipynb` (stage 2), `02_pipeline.ipynb` (stages 3 and 4) |
 | `tests/`, `tools/` | unit tests; `run_notebook_local.py` runs a notebook cell by cell on this computer; `strip_notebook_outputs.py` |
 | `README.md`, `docs/figures/` | the method in words; result pictures copied here by hand after review, and the diagrams the notebooks link, each a `.json` description and the `.png` drawn from it |
