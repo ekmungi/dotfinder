@@ -7,13 +7,14 @@ right find and one wrong one, and the pairing forms as many pairs as possible.
 Reads: a model with a method peaks(), batches of pictures, and the true centres that data.py keeps with the pictures.
 Writes or returns: the finds of a batch, and for each picture a small record {"centres", "finds", "right"} that is
 saved with the picture's answer. Nothing is written to disk here.
-Used by: trainformat.py and evaluation.py (the saved answers of a run), scoring.py (the dot measures) and
-tests/test_dotmatch.py.
+Used by: trainformat.py and evaluation.py (the saved answers of a run), models.py (the finds a viewer shows), data.py
+(the true dots beside them), export_cases.py, scoring.py (the dot measures) and tests/test_dotmatch.py.
 """
 import numpy as np
 import torch
 from torch.utils.data import Subset
 
+DOT_CLASS = "dot"  # the class name of a dot, in the saved answers and truths and in Inferra
 FOUND_FROM = 0.5   # a peak of at least this height is a find; the map's values lie between 0 and 1
 REACH = 2.0        # a find this many pixels or fewer from a true centre is right: half the smallest gap of two dots
 

@@ -42,6 +42,15 @@ def test_a_picture_with_no_dots_has_no_points(tmp_path):
     assert case["points"] == [] and case["name"] == "dots-0-train-0"
 
 
+def test_each_picture_is_labelled_with_its_number_of_dots(tmp_path):
+    data_dir = stand_in(tmp_path, [0, 9], [7])
+    found = list(export_cases.cases(["train/0", "train/1"], data_dir=data_dir))
+    assert [case["picture_labels"] for case in found] == [{"dot counting": "0"}, {"dot counting": "9"}]
+    # the labels stand in the order of the class numbers that the runs save
+    assert export_cases.PICTURE_LABELS == {"dot counting": [str(count) for count in range(10)]}
+    assert export_cases.PAIR_DISTANCE == 2.0     # the distance within which the dot measures count a find as right
+
+
 def test_an_item_of_the_test_file_is_never_given(tmp_path):
     data_dir = stand_in(tmp_path, [4, 1], [7])
     assert list(export_cases.cases(["test/0", "other"], data_dir=data_dir)) == []

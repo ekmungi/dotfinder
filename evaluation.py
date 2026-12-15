@@ -25,7 +25,9 @@ import data
 import dotmatch
 import models
 import paths
+import runanswers
 import rundata
+import runtruths
 import splitfolder
 
 UNIT_KIND = data.UNIT_KIND          # the project's word for a unit; a part with an item of unknown unit says so instead
@@ -138,7 +140,9 @@ def predict(table, model, part, progress, *, root=None):
     """Returns one row per item of `part`, sorted by item key, with every prediction at or above the confidence limit.
 
     When the model has a map of peaks and the pictures keep their true centres, a row also holds "dots": the true
-    centres, the finds and the number of right finds, as dotmatch.record gives them.
+    centres, the finds and the number of right finds, as dotmatch.record gives them. What the model gives beside its
+    classes is saved under "answers" when it has that method (runanswers.py), with the true values the pictures give
+    for the same things under "truths" (runtruths.py), so that the viewers can show and score each single dot.
 
     Args:
         table: the [evaluate] table; confidence_limit (0.01), batch_size (1000) and groups are read from it.
@@ -169,13 +173,14 @@ def predict(table, model, part, progress, *, root=None):
     try:
         with torch.no_grad():  # predicting needs no gradients, which saves memory and time
             for batch, labels in loader:
-                chances = torch.softmax(model(batch.to(device)), dim=1).cpu().tolist()
-                start = len(found)
-                found += [_row(keys, truth, row_chances, limit, groups)
-                          for keys, truth, row_chances in zip(items[start:], labels.tolist(), chances)]
-                spots = None if centres is None else dotmatch.finds(model, batch.to(device))
-                for row, seen, real in zip(found[start:], spots or [], (centres or [])[start:]):
+                batch, start = batch.to(device), len(found)
+                chances = torch.softmax(model(batch), dim=1).cpu().tolist()
+                saved = [_row(keys, truth, row_chances, limit, groups)
+                         for keys, truth, row_chances in zip(items[start:], labels.tolist(), chances)]
+                spots = None if centres is None else dotmatch.finds(model, batch)
+                for row, seen, real in zip(saved, spots or [], (centres or [])[start:]):
                     row["dots"] = dotmatch.record(seen, real)
+                found += runtruths.joined(runanswers.joined(saved, runanswers.given(model, batch)), images, numbers[start:])
                 progress(len(found), len(numbers))
     finally:
         model.train(was_training)

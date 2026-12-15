@@ -17,8 +17,8 @@ part, progress, root=...) one row per item, and score(table, rows_by_model, part
 Reads: the command line (--spec, --exp, --run-id, --artifact-root), the settings file, the card and measures.toml, the model files, the readings
 listed by hand, the run.json files and items.jsonl below experiments/, and the data through evaluation.py.
 Writes or returns: <artifact-root>/<exp>/<run-id>/: config.json, env.json, git.txt, packages.txt, specification.toml,
-items.jsonl, attempts.jsonl, run.json, heartbeat.json, run_eval.log, predictions/<role>.<model>.jsonl.gz,
-metrics.json and DONE; exit code 0 when the run finished.
+items.jsonl, attempts.jsonl, run.json, heartbeat.json, run_eval.log, predictions/<role>.<model>.jsonl.gz with
+the maps of its answers beside it (runmaps.py), metrics.json and DONE; exit code 0 when the run finished.
 Used by: a Colab machine or this computer, for a run whose settings say pipeline = "evaluate", started by
 launch_run.py like train.py; and tests/test_run_eval.py.
 """
@@ -34,6 +34,7 @@ import paths
 import rundata
 import runformat
 import runlib
+import runmaps
 import rungate
 import runstart
 
@@ -130,7 +131,7 @@ def _predict(project, table, parts, root, folder, progress):
             rows += project.predict(table, model, part, lambda d, t, at=offset: progress(at + d, total), root=root)
             done = offset + len(part.items)
         path = folder / "predictions" / f"{table['role']}.{entry['name']}.jsonl.gz"
-        rundata.write_predictions(path, rows)  # saved before scoring, so a failed scoring can be repeated from it
+        runmaps.write_predictions(path, rows)  # saved before scoring, so a failed scoring can be repeated from it
         saved[entry["name"]] = path
     return {name: rundata.read_predictions(path) for name, path in saved.items()}
 

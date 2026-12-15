@@ -40,6 +40,7 @@ import data
 import datastore
 import models
 import paths
+import runanswers
 import runlib
 import runresult
 import runstart
@@ -285,6 +286,7 @@ def run(args, train_set, val_set, say=print, train_plain=None, *, rows):
 
         # 5. Train with the shared loop until a rule ends the run; a state that holds a reason trains nothing, and
         #    eval_train=False skips measuring the whole training set each epoch, to save time
+        runanswers.rehearse(model, val_set, device)
         started = time.time()
         log = LogCallback(say, run_dir, runlib.attempt_number(run_dir / "attempts.jsonl"))
         history, state, reason = trainer.fit(

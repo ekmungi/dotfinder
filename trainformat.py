@@ -27,10 +27,13 @@ from torch.utils.data import DataLoader, Subset
 import data
 import dotmatch
 import paths
+import runanswers
 import rundata
 import runformat
+import runmaps
 import runlib
 import runstart
+import runtruths
 import splitfolder
 
 MODEL = "model"                        # the name of the one model a training run produces
@@ -155,30 +158,37 @@ def sample(count, wanted, seed):
     return sorted(np.random.default_rng(seed).choice(count, wanted, replace=False).tolist())
 
 
-def predict(model, images, part, positions, limit, device):
+def predict(model, images, part, positions, limit, device, answers=True):
     """Returns one row per item at `positions` of `images`, sorted by key, with every prediction at or above `limit`.
 
     When the model has a map of peaks and the pictures keep their true centres, a row also holds "dots": the true
-    centres, the finds and the number of right finds, as dotmatch.record gives them.
+    centres, the finds and the number of right finds, as dotmatch.record gives them. What the model gives beside its
+    classes is saved under "answers" when it has that method (runanswers.py) and `answers` is true, with the true
+    values the pictures give for the same things (runtruths.py); a caller that only scores the rows asks for none.
     """
     # 1. The item and unit keys of the chosen items, in the order the loader gives their images
     keys = [part.items[position][0] for position in positions]
-    units = [part.items[position][1] for position in positions]
-    loader = DataLoader(Subset(images, list(positions)), batch_size=PREDICT_BATCH)
-    centres = dotmatch.centres_at(images, positions)
+    units, places = [part.items[position][1] for position in positions], list(positions)
+    loader = DataLoader(Subset(images, places), batch_size=PREDICT_BATCH)
+    centres = dotmatch.centres_at(images, places)
     rows, was_training = [], model.training
     # 2. Predict in evaluation mode, keeping each label whose chance reaches the limit; then restore the mode
     model.eval()
     try:
         with torch.no_grad():  # scoring needs no gradients, which saves memory and time
             for batch, labels in loader:
-                chances = torch.softmax(model(batch.to(device)), dim=1).cpu().tolist()
-                found = None if centres is None else dotmatch.finds(model, batch.to(device))
+                batch, start = batch.to(device), len(rows)
+                chances = torch.softmax(model(batch), dim=1).cpu().tolist()
+                found = None if centres is None else dotmatch.finds(model, batch)
+                saved = []
                 for place, (truth, row) in enumerate(zip(labels.tolist(), chances)):
-                    dots = {} if found is None else {"dots": dotmatch.record(found[place], centres[len(rows)])}
-                    rows.append({"item": keys[len(rows)], "unit": units[len(rows)], "groups": [], "truth": int(truth),
-                                 "predictions": [{"label": label, "confidence": chance}
-                                                 for label, chance in enumerate(row) if chance >= limit], **dots})
+                    dots = {} if found is None else {"dots": dotmatch.record(found[place], centres[start + place])}
+                    saved.append({"item": keys[start + place], "unit": units[start + place], "groups": [],
+                                  "truth": int(truth),
+                                  "predictions": [{"label": label, "confidence": chance}
+                                                  for label, chance in enumerate(row) if chance >= limit], **dots})
+                given = runanswers.given(model, batch) if answers else None
+                rows += runtruths.joined(runanswers.joined(saved, given), images, places[start:])
     finally:
         model.train(was_training)
     return sorted(rows, key=lambda row: row["item"])
@@ -195,11 +205,12 @@ def score(model, train_images, val_images, parts, args, device, run_dir):
     # 1. Save the validation predictions and read them back; predict the seeded training sample in memory
     training, validation = parts
     path = run_dir / "predictions" / f"validation.{MODEL}.jsonl.gz"
-    rundata.write_predictions(path, predict(model, val_images, validation, range(len(validation.items)),
+    runmaps.write_predictions(path, predict(model, val_images, validation, range(len(validation.items)),
                                             args.confidence_limit, device))
     chosen = sample(len(training.items), args.train_score_items, args.seed)
     found = {"validation": rundata.read_predictions(path),
-             "training": predict(model, train_images, training, chosen, args.confidence_limit, device)}
+             "training": predict(model, train_images, training, chosen, args.confidence_limit, device,
+                                 answers=False)}
     # 2. Score each role that has rows, with its confusion matrix
     results, confusion = [], []
     kinds = {"validation": validation.unit_kind, "training": training.unit_kind}

@@ -3,8 +3,10 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
+import dotmatch  # noqa: E402
 import models  # noqa: E402  (imported after the torch check on purpose)
 import quicktrain  # noqa: E402
+import runanswers  # noqa: E402
 from torch.utils.data import DataLoader, TensorDataset  # noqa: E402
 
 
@@ -140,3 +142,20 @@ def test_the_raw_comparison_adds_no_weights_and_keeps_the_heights_of_the_map():
     assert torch.equal(old.heatmap(pictures), new.heatmap(pictures))
     kept = new.peaks(pictures)
     assert torch.equal(kept[kept > 0], new.heatmap(pictures)[kept > 0])
+
+
+def test_the_answers_are_the_finds_that_the_dot_measures_count():
+    torch.manual_seed(0)
+    network = models.build_model("cnn-w3")
+    with torch.no_grad():
+        network.conv3.bias.fill_(2.0)          # an untrained map far above 0.5, so that it holds peaks to find
+    pictures = torch.rand(3, 1, 28, 28)
+    found = dotmatch.finds(network, pictures)
+    answers = runanswers.given(network, pictures)
+    assert [[(o["y"], o["x"], o["score"], o["cls"]) for o in answer["objects"]] for answer in answers] == [
+        [(row, column, height, "dot") for row, column, height in finds] for finds in found]
+    assert sum(len(finds) for finds in found) > 0
+
+
+def test_the_baseline_gives_no_answers_because_it_has_no_map():
+    assert runanswers.given(models.build_model("mlp"), torch.rand(2, 1, 28, 28)) is None

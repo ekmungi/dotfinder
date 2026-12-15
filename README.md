@@ -61,11 +61,12 @@ outputs are never committed either: run `python tools/strip_notebook_outputs.py`
 |---|---|
 | Helper scripts at the root, `train.py` | `make_dots.py`, `data.py`, `make_split.py`, `datastore.py`, `sourcenote.py`, `augment.py`, `models.py`, `models_extra.py`, `trainer.py`, `callbacks.py`, `checks.py`, `quicktrain.py`, `runlib.py`, `paths.py` |
 | The run format | `stopping.py`, `runresult.py`, `runstart.py`, `trainformat.py`, `rundata.py`, `runformat.py`, `scoring.py`, `dotmatch.py`, `intervals.py`: what a run folder holds, how training ends, the scores and their 95% intervals |
+| What a model finds | `runanswers.py`, `runtruths.py`, `runmaps.py`: each dot that the network found, and each true dot, saved in the line of its picture, so that the viewers can show and score single dots |
 | The data split | `splitting.py`, `splitfolder.py`, `splitreport.py` and `make_split.py`: they write a split once, on this computer, and read it back with its checksums checked |
 | The experiment files | `measures.toml` (the measures this project agreed), `measures.py`, `expcard.py`, `afterwards.py` and `rungate.py`: a run in an experiment folder starts only when the experiment's `card.json` allows it, and a test run only with the agreed targets; a card recorded afterwards for an older experiment is closed, so it takes no new run |
 | `run_eval.py`, `evalrun.py` | the test script (`pipeline = "evaluate"`), the only script that reads test data, which scores finished models on test or validation data |
 | `evaluation.py` | what the test script calls to describe, predict and score your data, in the dots version that you replace with your own |
-| `specs/` | `exp-NNN_<slug>.toml`, one specification per experiment, with `example_test-run.toml` as an example of the settings of a test run, and `earlier_test_readings.toml` for test readings made before the run format, if there were any |
+| `specs/` | `exp-NNN_<slug>.toml`, one specification per experiment (exp-008 has one per run, because each run reads another finished model), with `example_test-run.toml` as an example of the settings of a test run, and `earlier_test_readings.toml` for test readings made before the run format, if there were any |
 | `notebooks/` | `01_helpers.ipynb` (stage 2), `02_pipeline.ipynb` (stages 3 and 4) |
 | `tests/`, `tools/` | unit tests; `run_notebook_local.py` runs a notebook cell by cell on this computer; `strip_notebook_outputs.py` |
 | `README.md`, `docs/figures/` | the method in words; result pictures copied here by hand after review, and the diagrams the notebooks link, each a `.json` description and the `.png` drawn from it |

@@ -8,13 +8,16 @@ right. The baseline looks at all pixels at once and has no map.
 
 Reads: only the model name passed to build_model.
 Writes or returns: a new, untrained model that maps a batch of 1x28x28 pictures to ten scores per picture, one for
-each possible number of dots; the dot network also gives its map (heatmap) and the peaks of it (peaks).
+each possible number of dots; the dot network also gives its map (heatmap), the peaks of it (peaks) and the dots it
+found (answers).
 Used by: train.py, both notebooks, models_extra.py, evaluation.py, and tests/test_models.py, test_callbacks.py,
 test_checks.py, test_parity.py and test_trainer.py.
 """
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+
+import dotmatch
 
 CLASSES = 10        # a picture holds 0 to 9 dots
 PEAK_WINDOW = 5     # a map value counts as a peak when it is the largest in a window of this many pixels a side
@@ -78,6 +81,15 @@ class Net(nn.Module):
         total = self.peaks(x).sum((1, 2, 3))
         counts = torch.arange(CLASSES, device=x.device, dtype=total.dtype)
         return -self.sharpness() * (total[:, None] - counts[None, :]) ** 2
+
+    def answers(self, x):
+        """Returns what the network found in each picture of the batch x, as runanswers.py saves it: its dots.
+
+        Each find has its column as x, its row as y, and the height of its peak, from 0.5 to 1, as its score. The
+        finds are those that the dot measures count (dotmatch.finds), so a viewer shows what the score judged.
+        """
+        return [{"objects": [{"x": column, "y": row, "cls": dotmatch.DOT_CLASS, "score": height}
+                             for row, column, height in found]} for found in dotmatch.finds(self, x)]
 
     def sharpness(self):
         """Returns how sharply the count scores fall around the sum of the peaks: a positive number, capped at 10,000."""

@@ -33,6 +33,7 @@ from torch.utils.data import Dataset, Subset
 
 import augment
 import datastore
+import dotmatch
 import paths
 import rundata
 import sourcenote
@@ -122,6 +123,16 @@ class IdxPictures(Dataset):
         if self.transform is not None:
             picture = self.transform(picture)
         return picture, int(self.labels[index])
+
+    def truths(self, position):
+        """Returns the true dots of picture `position` as runtruths.py reads them, or None without a centres.json.
+
+        A dot's x is its column and its y its row. `distance` is how many pixels a find may lie from a true centre.
+        """
+        if self.centres is None:
+            return None
+        return {"objects": [{"x": column, "y": row, "cls": dotmatch.DOT_CLASS} for row, column in self.centres[position]],
+                "distance": dotmatch.REACH}
 
 
 def _raw_folder(data_dir, work_dir, mode, on_colab):

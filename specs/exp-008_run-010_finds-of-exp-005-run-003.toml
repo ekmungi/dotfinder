@@ -1,0 +1,50 @@
+# Settings of exp-008, run-010: the kept model of exp-005/run-003, read again on the validation pictures, so that each single
+# dot it found is saved beside the true ones in the form that the viewers read. The training run was made before the
+# project saved its finds that way. Nothing is trained and no test picture is read. Start it with:
+#   python run_eval.py --spec specs/exp-008_run-010_finds-of-exp-005-run-003.toml --exp exp-008 --run-id run-010
+
+[experiment]
+id = "exp-008"
+task = "dot counting"
+pipeline = "evaluate"
+question = "Which dots does the kept model of exp-005/run-003 find in the validation pictures, one by one?"
+hypothesis = "None: this run measures a finished model again and changes nothing."
+kind = "confirm"
+
+[data]
+name = "dots"
+mode = "store"   # the dataset's own source.md decides; a mode here that disagrees with it stops the run
+source = "generated on this computer by make_dots.py"
+class = "public"
+split = "dots-v1"
+
+[evaluate]
+role = "validation"        # the validation pictures only; a test run would say "test"
+metric = "dot_f1"          # the headline score, the measure that decides in measures.toml
+baseline = "the score of exp-005/run-003, which read the same model"
+groups = []
+confidence_limit = 0.01    # count answers below it are not saved
+cutoffs = []
+seed = 0                   # the seed of the resampling behind each interval
+batch_size = 1000
+
+[[evaluate.data]]
+dataset = "dots"
+part = "validation"
+split = "dots-v1"
+
+[[evaluate.models]]
+name = "model"
+architecture = "cnn-w3"
+run = "exp-005/run-003"
+file = "best.pt"
+sha256 = "9c68b733fb7570dd5820f8438585fca7a03f4a89eba7e4846e9a26931448e18f"
+
+[budget]
+hardware = "this computer's processor"
+max_hours = 0.5
+max_compute_units = 0
+max_retries = 2
+
+[stopping]
+ask_if = "the heartbeat is older than 120 seconds"
